@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'android-app/**'
+      - 'android-app*.zip'
       - '.github/workflows/android-build.yml'
 permissions:
   contents: write
@@ -22,6 +23,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Extract android-app.zip
+        working-directory: .
+        run: |
+          if [ -f android-app/settings.gradle ]; then
+            echo "android-app/ sudah ada, skip extract"
+            exit 0
+          fi
+          for f in android-app*.zip; do
+            [ -f "$f" ] || continue
+            echo "extracting $f"
+            rm -rf /tmp/proj && mkdir -p /tmp/proj
+            unzip -q "$f" -d /tmp/proj
+            if [ -d /tmp/proj/android-app ]; then
+              rm -rf android-app && cp -a /tmp/proj/android-app android-app
+            else
+              mkdir -p android-app && cp -a /tmp/proj/. android-app/
+            fi
+            break
+          done
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
       - name: Upload artifact
